@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 42 30% 98%;
+  --foreground: 222 28% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 28% 12%;
+  --primary: 157 64% 25%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 355 74% 43%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 151 18% 92%;
+  --muted-foreground: 219 13% 38%;
+  --accent: 43 90% 58%;
+  --accent-foreground: 222 28% 12%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 155 16% 83%;
+  --input: 155 16% 83%;
+  --ring: 157 64% 25%;
+}
+
+* {
+  @apply border-border;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(245, 186, 65, 0.16), transparent 26rem),
+    linear-gradient(180deg, rgba(236, 248, 242, 0.8), rgba(255, 255, 255, 0.2) 22rem),
+    hsl(var(--background));
+}
+
+.mapboxgl-popup-content {
+  border-radius: 10px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.22);
+}
+
+.marker-pin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #d71920;
+  border: 3px solid white;
+  box-shadow: 0 8px 24px rgba(215, 25, 32, 0.45);
+}
+
+.marker-pin::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 999px;
+  background: rgba(215, 25, 32, 0.28);
+  animation: pulseMarker 1.8s ease-out infinite;
+  z-index: -1;
+}
