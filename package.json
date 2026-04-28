@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio",
-    "seed:shohid": "node scripts/seed-shohid-sample.mjs"
+    "seed:shohid": "node scripts/seed-shohid-all.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -22,7 +22,6 @@
     "clsx": "^2.1.1",
     "framer-motion": "^11.15.0",
     "lucide-react": "^0.468.0",
-    "mapbox-gl": "^3.9.0",
     "next": "^14.2.23",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

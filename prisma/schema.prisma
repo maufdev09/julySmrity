@@ -16,5 +16,8 @@ model Martyr {
   longitude   Float
   date        DateTime
   description String
+  sourceKey   String?
+  sourceSlug  String?
+  sourceUrl   String?
   createdAt   DateTime @default(now())
 }

@@ -1,11 +1,6 @@
 "use client";
 
-import "mapbox-gl/dist/mapbox-gl.css";
-import { useEffect, useMemo, useRef } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import mapboxgl from "mapbox-gl";
-import { ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMartyrStore } from "@/hooks/use-martyr-store";
 import { formatDate } from "@/lib/utils";
 import type { Martyr } from "@/types/martyr";
@@ -17,48 +12,113 @@ type Props = {
 };
 
 const bangladeshBounds: [[number, number], [number, number]] = [
-  [88.0, 20.4],
-  [92.9, 26.8]
+  [20.4, 88.0],
+  [26.8, 92.9]
 ];
 
+const leafletCssUrl = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+const leafletScriptUrl = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+
+type LeafletMap = {
+  remove: () => void;
+  setView: (center: [number, number], zoom: number) => LeafletMap;
+  fitBounds: (bounds: Array<[number, number]>, options?: Record<string, unknown>) => LeafletMap;
+};
+
+type LeafletMarker = {
+  bindPopup: (html: string) => LeafletMarker;
+  on: (event: string, handler: () => void) => LeafletMarker;
+  addTo: (map: LeafletMap) => LeafletMarker;
+};
+
+type LeafletApi = {
+  map: (element: HTMLElement, options: Record<string, unknown>) => LeafletMap;
+  tileLayer: (url: string, options: Record<string, unknown>) => { addTo: (map: LeafletMap) => void };
+  divIcon: (options: Record<string, unknown>) => unknown;
+  marker: (latLng: [number, number], options: Record<string, unknown>) => LeafletMarker;
+};
+
+declare global {
+  interface Window {
+    L?: LeafletApi;
+  }
+}
+
 export function MartyrsMap({ martyrs, heightClass = "h-[66vh] min-h-[460px]", interactive = true }: Props) {
-  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [leafletReady, setLeafletReady] = useState(false);
   const setSelected = useMartyrStore((state) => state.setSelected);
-  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
   const center = useMemo<[number, number]>(() => {
-    if (!martyrs.length) return [90.3563, 23.685];
+    if (!martyrs.length) return [23.685, 90.3563];
     const lng = martyrs.reduce((sum, item) => sum + item.longitude, 0) / martyrs.length;
     const lat = martyrs.reduce((sum, item) => sum + item.latitude, 0) / martyrs.length;
-    return [lng, lat];
+    return [lat, lng];
   }, [martyrs]);
 
   useEffect(() => {
-    if (!containerRef.current || !token || mapRef.current) return;
-    mapboxgl.accessToken = token;
+    if (window.L) {
+      setLeafletReady(true);
+      return;
+    }
 
-    const map = new mapboxgl.Map({
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/light-v11",
+    if (!document.querySelector(`link[href="${leafletCssUrl}"]`)) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = leafletCssUrl;
+      document.head.appendChild(link);
+    }
+
+    const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${leafletScriptUrl}"]`);
+    if (existingScript) {
+      existingScript.addEventListener("load", () => setLeafletReady(true), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = leafletScriptUrl;
+    script.async = true;
+    script.onload = () => setLeafletReady(true);
+    document.body.appendChild(script);
+  }, []);
+
+  useEffect(() => {
+    const L = window.L;
+    if (!containerRef.current || !leafletReady || !L) return;
+
+    const map = L.map(containerRef.current, {
       center,
       zoom: martyrs.length === 1 ? 10 : 6.4,
       maxBounds: bangladeshBounds,
-      attributionControl: false,
-      interactive
+      scrollWheelZoom: interactive,
+      dragging: interactive,
+      doubleClickZoom: interactive,
+      boxZoom: interactive,
+      keyboard: interactive,
+      touchZoom: interactive,
+      zoomControl: interactive
     });
-    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "bottom-right");
-    map.addControl(new mapboxgl.AttributionControl({ compact: true }));
-    mapRef.current = map;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
 
     martyrs.forEach((martyr) => {
-      const markerElement = document.createElement("button");
-      markerElement.className = "marker-pin";
-      markerElement.type = "button";
-      markerElement.setAttribute("aria-label", martyr.name);
-      markerElement.addEventListener("click", () => setSelected(martyr));
+      const marker = L.marker([martyr.latitude, martyr.longitude], {
+        icon: L.divIcon({
+          className: "",
+          html: `<button class="marker-pin" type="button" aria-label="${escapeHtml(martyr.name)}"></button>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+          popupAnchor: [0, -14]
+        })
+      });
 
-      const popup = new mapboxgl.Popup({ offset: 22 }).setHTML(`
+      marker
+        .on("click", () => setSelected(martyr))
+        .bindPopup(`
         <a href="/martyrs/${escapeHtml(martyr.id)}" style="display:block;width:260px;color:#111827;text-decoration:none">
           <img src="${escapeHtml(martyr.image)}" alt="" style="height:132px;width:100%;object-fit:cover" />
           <div style="padding:14px">
@@ -67,22 +127,30 @@ export function MartyrsMap({ martyrs, heightClass = "h-[66vh] min-h-[460px]", in
             <span style="display:block;color:#4b5563;font-size:13px">${formatDate(martyr.date)}</span>
           </div>
         </a>
-      `);
-
-      new mapboxgl.Marker(markerElement).setLngLat([martyr.longitude, martyr.latitude]).setPopup(popup).addTo(map);
+      `)
+        .addTo(map);
     });
+
+    if (martyrs.length > 1) {
+      map.fitBounds(
+        martyrs.map((martyr) => [martyr.latitude, martyr.longitude]),
+        { padding: [36, 36], maxZoom: 9 }
+      );
+    }
+
+    mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, [center, interactive, martyrs, setSelected, token]);
+  }, [center, interactive, leafletReady, martyrs, setSelected]);
 
-  if (!token) {
-    return <FallbackMap martyrs={martyrs} heightClass={heightClass} />;
-  }
-
-  return <div ref={containerRef} className={`${heightClass} overflow-hidden rounded-lg border shadow-soft`} />;
+  return (
+    <div className={`${heightClass} overflow-hidden rounded-lg border shadow-soft`}>
+      <div ref={containerRef} className="h-full w-full bg-muted" />
+    </div>
+  );
 }
 
 function escapeHtml(value: string) {
@@ -96,31 +164,4 @@ function escapeHtml(value: string) {
     };
     return entities[char];
   });
-}
-
-function FallbackMap({ martyrs, heightClass }: { martyrs: Martyr[]; heightClass: string }) {
-  return (
-    <div className={`${heightClass} relative overflow-hidden rounded-lg border bg-[radial-gradient(circle_at_40%_40%,rgba(0,106,78,0.18),transparent_20rem),linear-gradient(135deg,#ecfdf5,#fff7ed)] shadow-soft`}>
-      <div className="absolute inset-0 bg-[url('https://upload.wikimedia.org/wikipedia/commons/f/f9/Bangladesh_%28orthographic_projection%29.svg')] bg-contain bg-center bg-no-repeat opacity-20" />
-      <div className="relative grid h-full place-items-center p-4">
-        <div className="w-full max-w-3xl rounded-lg border bg-white/82 p-5 shadow-soft backdrop-blur">
-          <p className="mb-4 text-sm text-muted-foreground">Add NEXT_PUBLIC_MAPBOX_TOKEN to enable the interactive Mapbox view.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {martyrs.slice(0, 6).map((martyr) => (
-              <Link key={martyr.id} href={`/martyrs/${martyr.id}`} className="flex gap-3 rounded-md border bg-white p-3 transition hover:border-primary">
-                <Image src={martyr.image} alt={martyr.name} width={56} height={56} className="h-14 w-14 rounded-md object-cover" />
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{martyr.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{martyr.location}</span>
-                  <span className="mt-1 inline-flex items-center gap-1 text-xs text-primary">
-                    View profile <ExternalLink className="h-3 w-3" />
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }

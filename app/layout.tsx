@@ -40,6 +40,20 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         </header>
         {children}
+        <footer className="border-t bg-foreground px-4 py-6 text-center text-sm text-white/78">
+          <p>
+            Developed by{" "}
+            <Link
+              href="https://maruf-ahmed-portfolio.vercel.app/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-white underline-offset-4 transition hover:underline"
+            >
+              Maruf Ahmed
+            </Link>{" "}
+            with the help of AI.
+          </p>
+        </footer>
       </body>
     </html>
   );

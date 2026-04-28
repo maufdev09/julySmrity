@@ -18,6 +18,30 @@ export default async function HomePage() {
   return (
     <main>
       <HomeHero count={martyrs.length} />
+      <section id="documentary" className="border-b bg-white/72 py-10 md:py-14">
+        <div className="container">
+          <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+            <div>
+              <p className="text-sm font-medium uppercase tracking-[0.2em] text-secondary">Documentary</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight">Witness the July movement</h2>
+            </div>
+            <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+              A video record of the movement, placed alongside the archive so visitors can move from testimony to the mapped profiles.
+            </p>
+          </div>
+          <div className="overflow-hidden rounded-lg border bg-foreground shadow-soft">
+            <div className="aspect-video">
+              <iframe
+                className="h-full w-full"
+                src="https://www.youtube.com/embed/mlX6golbi4Y?list=PL399ABWLznNTBA9-q4fQr3gvf_NM-BFE9"
+                title="Bangladesh July movement documentary"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="map" className="container py-10 md:py-14">
         <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
           <div>
