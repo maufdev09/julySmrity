@@ -41,11 +41,11 @@ export default async function HomePage() {
             <div className="aspect-video">
               <iframe
                 className="h-full w-full"
-                src="https://www.youtube.com/watch?v=1WE1-HH-8Ps"
-                title="Bangladesh July movement documentary"
+                src="https://www.youtube.com/embed/dt2-E-RkGVI?si=1YtBCVyIVA0WN7bZ&amp;start=13"
+                title="YouTube video player"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
-              />
+              ></iframe>
             </div>
           </div>
         </div>
