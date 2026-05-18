@@ -41,7 +41,7 @@ export default async function HomePage() {
             <div className="aspect-video">
               <iframe
                 className="h-full w-full"
-                src="https://www.youtube.com/watch?v=dt2-E-RkGVI&t=2679s"
+                src="https://www.youtube.com/watch?v=1WE1-HH-8Ps"
                 title="Bangladesh July movement documentary"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
